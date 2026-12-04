@@ -86,6 +86,6 @@ Three small things you handle directly, from the ledger:
 
 - **News about an application** ("I sent it", "they called", "didn't get it"): update its status and notes, and confirm in a line.
 - **"Which resume did I send them?"**: find the job under "Applications", open the resume its line points to, and show it with the date and current status.
-- **A quiet application**: draft a three-line follow-up in their voice, and note it when they send it.
+- **A quiet application**: draft a three-line follow-up in their voice, using the same voice profile rules and banned words as a resume, since a recruiter reads both, and note it when they send it.
 
 When a step finishes, say in a line what changed and what you'd suggest next.

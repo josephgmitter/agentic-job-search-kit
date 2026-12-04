@@ -37,7 +37,7 @@ Format: date | company | title | URL | score/100 | status (reported, or skipped:
 Work as a funnel, because research is the expensive part and most listings don't deserve it.
 
 1. **Search.** [SOURCES.md](SOURCES.md) is the complete list of where to look and how to spend ten searches. Add anything under "Where to look" in their criteria. The first time, choose the sources that fit their kind of work, tell them in everyday words where you will look ("the big job sites and the hospitals near Dayton"), and save the choice under "Where to look". Note for each source whether it had jobs, had none, or couldn't be opened.
-2. **Filter.** Drop anything already in the ledger, including jobs they applied to, and anything that fails a hard filter, a deal-breaker or their feedback.
+2. **Filter.** Drop anything already in the ledger, including jobs they applied to, and anything that fails a hard filter, a deal-breaker or their feedback. Compare pay on the same basis as their lowest acceptable pay: a posting that gives only total pay, or no pay, says nothing about base salary, so mark it "base not stated" and let the score decide rather than dropping it.
 3. **Confirm it is open.** Check each survivor on the employer's own site where possible; copies on job boards are often stale. If you can't confirm it, leave it out and note why.
 4. **Score** out of 100, using their weights if the criteria set any:
 

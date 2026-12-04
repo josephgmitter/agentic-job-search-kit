@@ -39,4 +39,4 @@ Ask for what you don't have: the posting, the kind of interview (recruiter call,
 
 ## Afterward
 
-A story they tell that isn't in the story bank belongs there (and under "Changed since last sync" in `linkedin-profile-log.md`, if that exists). If they tell you how it went, update that job's line under "Applications" in `job-scout-ledger.md`, and note any question that caught them out under "Open questions" in the story bank.
+A story they tell that isn't in the story bank belongs there (and under "Changed since last sync" in `linkedin-profile-log.md`, if that exists). If they tell you how it went, update that job's line under "Applications" in `job-scout-ledger.md` (when there is more than one round, keep the status `interview` and note the round, such as "round 2 of 3", so the board shows how far along it is), and note any question that caught them out under "Open questions" in the story bank.
