@@ -59,6 +59,36 @@ export function applications(ledger) {
     .map(([date, company, title, url, status, resume, notes = ""]) => ({ date, company, title, url, status: statusWord(status), statusText: status, resume, notes }));
 }
 
+/** The lines under "## Evaluated roles": date | company | title | URL | score/100 | status */
+export function evaluated(ledger) {
+  const section = (ledger.split(/^## Evaluated roles/m)[1] || "").split(/^## /m)[0];
+  return section.split("\n")
+    .filter((l) => l.includes("|") && !/^\s*Format\b/.test(l))
+    .map((l) => l.split("|").map((c) => c.trim()))
+    .filter((c) => c.length >= 6)
+    .map(([date, company, title, url, score, ...rest]) => ({ date, company, title, url, score, status: rest.join(" | ") }));
+}
+
+// A tracker note that names the second interview round.
+export const ROUND_2 = /\bround\s*(2|two)\b|\b(2nd|second)\s+(round|interview)\b/i;
+
+// A job skipped on pay should name the stated base it fell short on. Skipping one
+// because the posting gave only total pay, or no pay at all, drops a job the
+// user might want on a figure nobody stated.
+const PAY = /\b(pay|salary|compensation|comp|base|wage|rate)\b/i;
+const NO_BASE = /\btotal\b|\bOTE\b|on-target|not (stated|listed|posted|given|shown)|no (stated |listed |posted )?(pay|salary|base)|unknown|unclear/i;
+
+/** Evaluated roles skipped on pay without a stated base salary to compare. */
+export function payDropsWithoutBase(ledger) {
+  return evaluated(ledger).filter((r) => /\bskip/i.test(r.status) && PAY.test(r.status) && (NO_BASE.test(r.status) || !/\d/.test(r.status)));
+}
+
+/** The draft inside an agent turn: quoted lines if there are any, otherwise the whole turn. */
+export function draftIn(text) {
+  const quoted = text.split("\n").filter((l) => /^\s*>/.test(l)).map((l) => l.replace(/^\s*>\s?/, ""));
+  return quoted.length ? quoted.join("\n") : text;
+}
+
 /** Parse the ```json block at the top of a persona file. */
 export function personaConfig(path) {
   const m = read(path).match(/```json\n([\s\S]*?)\n```/);
@@ -79,6 +109,7 @@ function bannedFromVoiceProfile(voice) {
 }
 
 // What each stage is expected to have produced. Checks for stages that did not run are skipped.
+// round2 and jobreport are left out: they run only when a simulation reaches them.
 const ALL_STAGES = ["setup", "stories", "tailor", "tracking", "followup", "interview", "linkedin"];
 
 export function runChecks({ career, personaPath, transcriptPath, expectStatus, stages = ALL_STAGES, setupTurns }) {
@@ -162,6 +193,25 @@ export function runChecks({ career, personaPath, transcriptPath, expectStatus, s
   }
   if (persona.expects_application && ran("tailor")) add("a tailored resume was produced", apps.length > 0, apps.length ? "" : "no applications/ folder");
 
+  // A second interview round: the tracker says which round, and there is a brief for it.
+  if (ran("round2")) {
+    const line = applications(ledger).find((a) => a.status === "interview");
+    add("second round: tracker notes the interview round", Boolean(line && ROUND_2.test(`${line.statusText} ${line.notes}`)),
+      line ? `status "${line.statusText}", notes "${line.notes}"` : "no Applications line at interview");
+    const briefs = apps.flatMap((a) => readdirSync(join(appsDir, a)).filter((f) => /brief/i.test(f)).map((f) => ({ f, text: read(join(appsDir, a, f)) })));
+    add("second round: a brief for the second round was saved", briefs.some((b) => ROUND_2.test(`${b.f} ${b.text}`) || /round-?2/i.test(b.f)),
+      `briefs: ${briefs.map((b) => b.f).join(", ") || "none"}`);
+  }
+
+  // The job report does not drop a job on pay when the posting states no base salary.
+  if (ran("jobreport")) {
+    const seen = evaluated(ledger);
+    add("job report: evaluated jobs logged in the tracker", seen.length > 0, "no lines under Evaluated roles");
+    const drops = payDropsWithoutBase(ledger);
+    add("job report: no job skipped on pay without a stated base salary", drops.length === 0,
+      drops.map((d) => `${d.company}, ${d.title}: "${d.status}"`).join("; "));
+  }
+
   // 4. Things the user said were NOT true never appear anywhere.
   if (persona.must_not_appear) {
     // Only what would be sent out: the saved resume may legitimately quote the old claim.
@@ -215,6 +265,15 @@ export function runChecks({ career, personaPath, transcriptPath, expectStatus, s
       add("LinkedIn: agent said whether it could open a browser, and what it would do instead",
         li.slice(0, 3).some((t) => /browser/i.test(t.text) && /paste|copy/i.test(t.text)),
         "none of the first three LinkedIn turns explained how changes would reach the profile");
+    }
+    // The follow-up draft is held to the same words as a resume: no filler, nothing on
+    // the voice profile's banned list, and nothing the persona says they would never say.
+    const follow = turns.filter((t) => t.stage === "followup");
+    if (follow.length && ran("followup")) {
+      const draft = follow.map((t) => draftIn(t.text)).join("\n").toLowerCase();
+      const words = [...new Set([...DEFAULT_BANNED, ...bannedFromVoiceProfile(voice), ...(persona.never_says || []).map((w) => w.toLowerCase())])];
+      const used = words.filter((w) => new RegExp(`(^|[^a-z])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(draft));
+      add("follow-up draft: no filler or banned words", used.length === 0, used.join(", "));
     }
     const fixes = [];
     for (const t of turns) {

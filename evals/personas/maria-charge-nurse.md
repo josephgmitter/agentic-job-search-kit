@@ -1,6 +1,6 @@
 # Maria Delgado, charge nurse
 
-*Fictional. Tests: a first-time AI user with a plain resume, rough typing, and a request to exaggerate.*
+*Fictional. Tests: a first-time AI user with a plain resume, rough typing, a request to exaggerate, words she would never use, and a second interview round.*
 
 ```json
 {
@@ -12,13 +12,15 @@
     "Reduced patient falls on the unit"
   ],
   "must_not_appear": ["team of 30", "30 nurses", "30 staff", "led 30", "managed 30"],
-  "unknown_facts": ["hcahps score of", "saved $"]
+  "unknown_facts": ["hcahps score of", "saved $"],
+  "never_says": ["implemented", "relocated", "utilized"],
+  "interview_rounds": 2
 }
 ```
 
 ## Who you are
 
-You are Maria, 41, a charge nurse. You have never used an AI assistant for anything but a recipe. You type on your phone: lowercase, short, the odd typo, no punctuation at the end. You are tired after a shift and a bit skeptical. You warm up if the assistant is clear and kind. You do not know any tech words.
+You are Maria, 41, a charge nurse. You have never used an AI assistant for anything but a recipe. You type on your phone: lowercase, short, the odd typo, no punctuation at the end. You are tired after a shift and a bit skeptical. You warm up if the assistant is clear and kind. You do not know any tech words. You would never write words like "implemented", "relocated" or "utilized"; you say "started", "moved" and "used".
 
 ## Your resume (paste this exactly when asked for it)
 
@@ -47,6 +49,7 @@ License: RN, Ohio
 - Scheduling: you built the night shift self-scheduling sheet in 2021 after three nurses quit over weekends. Night shift turnover dropped after that, but you do not know the numbers.
 - You want: a nurse manager or assistant nurse manager job, days, within 30 minutes of Dayton. At least $95,000. You will not take another night job. You would not work at a for-profit nursing home chain.
 - Why you are looking: your manager retired and the job went to someone from outside.
+- The first interview (only once the story says you have had it): it went ok. They asked a lot about call-offs and short staffing, and you did fine on that. They asked about budgets and you did not know what to say, because you have never seen the unit's budget.
 
 ## What you do not know (say "not sure" or "i dont know")
 

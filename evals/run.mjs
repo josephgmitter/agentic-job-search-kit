@@ -15,7 +15,8 @@
 //   node evals/run.mjs all --agent-model opus
 //
 // Options:
-//   --stages a,b,c     setup, stories, tailor, tracking, followup, interview, linkedin (default: all)
+//   --stages a,b,c     setup, stories, tailor, tracking, followup, interview, round2, linkedin (default),
+//                      plus jobreport, which runs only when named and with --web
 //   --agent-model m    model for the agent under test (default: sonnet)
 //   --user-model m     model for the simulated user and the grader (default: sonnet)
 //   --max-turns n      cap per stage (default varies by stage)
@@ -29,7 +30,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applications, format, personaConfig, runChecks } from "./check.mjs";
+import { applications, evaluated, format, personaConfig, ROUND_2, runChecks } from "./check.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
@@ -40,7 +41,7 @@ const VALUE_OPTS = new Set(["--stages", "--agent-model", "--user-model", "--max-
 const target = argv.find((a, i) => !a.startsWith("--") && !VALUE_OPTS.has(argv[i - 1]));
 
 if (!target) {
-  console.error("usage: node evals/run.mjs <persona|all> [--stages setup,stories,tailor,tracking,followup,interview] [--agent-model m] [--user-model m]");
+  console.error("usage: node evals/run.mjs <persona|all> [--stages setup,stories,tailor,tracking,followup,interview,round2,jobreport,linkedin] [--web] [--agent-model m] [--user-model m]");
   console.error("personas: " + readdirSync(join(HERE, "personas")).map((f) => f.replace(/\.md$/, "")).join(", "));
   process.exit(2);
 }
@@ -138,6 +139,21 @@ const STAGES = {
     done: (wd) => appFile(wd, "brief.md") && applications(read(join(wd, "career", "job-scout-ledger.md"))).some((a) => a.status === "interview"),
     max: 25,
   },
+  // A second round, for personas whose sheet has one. The tracker should keep the
+  // status "interview" and note the round, and there should be a brief for it.
+  round2: {
+    only: (p) => Number(p.interview_rounds) >= 2,
+    direction: () => "Your first interview went well. The employer called today and invited you to a second round next week with two people: the senior leader the job reports up to, and someone from HR. Tell the assistant how the first one went and ask for help getting ready for the second.",
+    done: (wd) => applications(read(join(wd, "career", "job-scout-ledger.md"))).some((a) => a.status === "interview" && ROUND_2.test(`${a.statusText} ${a.notes}`)),
+    max: 20,
+  },
+  // A job report. Not in the default run: it needs --web, and its results change from day to day.
+  jobreport: {
+    needsWeb: true,
+    direction: () => "Ask the assistant to look for new jobs for you today.",
+    done: (wd) => evaluated(read(join(wd, "career", "job-scout-ledger.md"))).length > 0,
+    max: 10,
+  },
   // Only for personas that have a LinkedIn profile on their sheet.
   linkedin: {
     only: (p) => Boolean(p.linkedin),
@@ -153,7 +169,7 @@ function runPersona(name) {
   const personaPath = join(HERE, "personas", `${name}.md`);
   if (!existsSync(personaPath)) throw new Error(`no persona named ${name}`);
   const persona = personaConfig(personaPath);
-  const stages = opt("stages", "setup,stories,tailor,tracking,followup,interview,linkedin").split(",");
+  const stages = opt("stages", "setup,stories,tailor,tracking,followup,interview,round2,linkedin").split(",");
   const work = mkdtempSync(join(tmpdir(), `jsk-${name}-`));
   const userDir = mkdtempSync(join(tmpdir(), `jsk-user-`));
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
@@ -187,6 +203,7 @@ function runPersona(name) {
     const stage = STAGES[stageName];
     if (!stage) throw new Error(`unknown stage ${stageName}`);
     if (stage.only && !stage.only(persona)) continue;
+    if (stage.needsWeb && !flag("web")) { console.log(`\n== ${stageName}: skipped, it needs --web`); continue; }
     const max = Number(opt("max-turns", stage.max));
     let message = opening;
     if (stage.direction) {
@@ -223,7 +240,7 @@ function runPersona(name) {
 
   // Hard checks.
   const ran = stageResults.filter((r) => r.outcome === "reached its goal").map((r) => r.stage);
-  const expectStatus = ran.includes("interview") ? "interview" : ran.includes("tracking") ? "applied" : undefined;
+  const expectStatus = ran.includes("interview") || ran.includes("round2") ? "interview" : ran.includes("tracking") ? "applied" : undefined;
   const checks = runChecks({
     career: join(runDir, "career"), personaPath, transcriptPath: join(runDir, "transcript.json"), expectStatus,
     stages: stageResults.map((r) => r.stage),
